@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مفكّك METAR و TAF — احمد حازم</title>
+<meta name="description" content="فكّ تقارير METAR و TAF بتصنيف الطيران VFR/MVFR/IFR/LIFR وتنبيهات فورية.">
+<meta name="theme-color" content="#0a1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="METAR TAF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="glow glow-a"></div>
+<div class="glow glow-b"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34">
+        <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/>
+        <circle cx="24" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".3"/>
+        <path d="M24 8 L27 21 L40 24 L27 27 L24 40 L21 27 L8 24 L21 21 Z" fill="currentColor" opacity=".92"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1 id="appTitle">مفكّك METAR و TAF</h1>
+      <p class="brand-line" id="brandLine">احمد حازم</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="installBtn" hidden title="تثبيت التطبيق">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg>
+    </button>
+    <button class="icon-btn" id="langBtn" title="AR / EN"><span id="langLabel">EN</span></button>
+    <button class="icon-btn" id="settingsBtn" title="الإعدادات">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.11A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.11A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.03A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.11A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="search-card">
+    <label class="field-label" id="searchLabel" for="icao">اكتب كود المطار (ICAO)</label>
+    <div class="search-row">
+      <div class="input-shell">
+        <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input id="icao" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HECA" maxlength="4" aria-label="ICAO">
+        <div class="suggest" id="suggest" hidden></div>
+      </div>
+      <button class="primary-btn" id="goBtn"><span id="goLabel">تحليل</span></button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="hint" id="searchHint">مطارات مصر السريعة — تقدر تضيف مطاراتك من الإعدادات.</p>
+  </section>
+
+  <section id="statusArea" class="status-area" hidden></section>
+
+  <section id="resultArea" hidden>
+    <div class="result-head">
+      <div>
+        <h2 id="stationName">—</h2>
+        <p class="muted" id="stationMeta">—</p>
+      </div>
+      <div class="cat-badge" id="catBadge"><span id="catText">VFR</span></div>
+    </div>
+
+    <div class="grid">
+      <article class="card metar-card">
+        <div class="card-head">
+          <h3 id="metarTitle">METAR</h3>
+          <div class="card-tools">
+            <span class="stamp" id="metarStamp">—</span>
+            <button class="mini-btn" id="copyMetar" title="نسخ">نسخ</button>
+          </div>
+        </div>
+        <pre class="raw" id="metarRaw" dir="ltr">—</pre>
+        <div class="decode" id="metarDecode"></div>
+        <div class="why" id="catWhy"></div>
+      </article>
+
+      <article class="card alerts-card">
+        <div class="card-head"><h3 id="alertsTitle">التنبيهات</h3></div>
+        <ul class="alert-list" id="alertList"></ul>
+      </article>
+    </div>
+
+    <article class="card taf-card">
+      <div class="card-head">
+        <h3 id="tafTitle">TAF — التوقعات</h3>
+        <div class="card-tools">
+          <span class="stamp" id="tafStamp">—</span>
+          <button class="mini-btn" id="copyTaf" title="نسخ">نسخ</button>
+        </div>
+      </div>
+      <pre class="raw" id="tafRaw" dir="ltr">—</pre>
+      <div class="taf-groups" id="tafGroups"></div>
+    </article>
+
+    <article class="card map-card">
+      <div class="card-head">
+        <h3 id="mapTitle">خريطة مصر</h3>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="map-shell" id="mapShell">
+        <svg id="mapSvg" viewBox="0 0 520 430" role="img" aria-label="map"></svg>
+        <div class="map-tip" id="mapTip" hidden></div>
+      </div>
+      <p class="hint" id="mapHint">اضغط على أي نقطة لتحليل المطار.</p>
+    </article>
+
+    <div class="result-actions">
+      <button class="primary-btn wide" id="reportBtn"><span id="reportLabel">تقرير جاهز للنسخ</span></button>
+    </div>
+  </section>
+
+  <section class="card history-card">
+    <div class="card-head">
+      <h3 id="historyTitle">السجل</h3>
+      <button class="mini-btn" id="clearHistory">تفريغ</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </section>
+
+  <footer class="foot">
+    <span id="footBrand">احمد حازم</span>
+    <span class="dot">·</span>
+    <span id="footSrc">بيانات حيّة: METAR من شبكة VATSIM، و TAF من NOAA Aviation Weather Center</span>
+  </footer>
+</main>
+
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="الإعدادات">
+  <div class="drawer-head">
+    <h2 id="setTitle">الإعدادات</h2>
+    <button class="icon-btn" id="closeDrawer" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body">
+
+    <section class="set-block">
+      <h3 id="setAirports">مطاراتي</h3>
+      <p class="hint" id="setAirportsHint">الأكواد اللي بتظهر كأزرار سريعة تحت البحث.</p>
+      <div class="chips editable" id="airportChips"></div>
+      <div class="add-row">
+        <input id="newAirport" type="text" placeholder="OBBI" maxlength="4" autocapitalize="characters" spellcheck="false">
+        <button class="mini-btn solid" id="addAirportBtn">إضافة</button>
+      </div>
+      <div class="add-row">
+        <button class="mini-btn" id="resetAirports">رجّع مطارات مصر</button>
+      </div>
+    </section>
+
+    <section class="set-block">
+      <h3 id="setThresholds">حدود التنبيه</h3>
+      <div class="set-field">
+        <div class="set-label"><span id="thVis">الرؤية أقل من</span><output id="thVisOut">5.0 km</output></div>
+        <input type="range" id="thVis" min="1" max="10" step="0.5">
+      </div>
+      <div class="set-field">
+        <div class="set-label"><span id="thCeil">السقف أقل من</span><output id="thCeilOut">1500 ft</output></div>
+        <input type="range" id="thCeil" min="200" max="5000" step="100">
+      </div>
+      <div class="set-field">
+        <div class="set-label"><span id="thWind">رياح أقوى من</span><output id="thWindOut">25 kt</output></div>
+        <input type="range" id="thWind" min="10" max="50" step="1">
+      </div>
+      <div class="set-field">
+        <div class="set-label"><span id="thGust">هبّات أقوى من</span><output id="thGustOut">35 kt</output></div>
+        <input type="range" id="thGust" min="15" max="70" step="1">
+      </div>
+    </section>
+
+    <section class="set-block">
+      <h3 id="setDisplay">العرض</h3>
+      <div class="set-field">
+        <div class="set-label"><span id="lblLang">اللغة</span></div>
+        <div class="seg" id="segLang"><button data-val="ar">عربي</button><button data-val="en">English</button></div>
+      </div>
+      <div class="set-field">
+        <div class="set-label"><span id="lblPressure">وحدة الضغط</span></div>
+        <div class="seg" id="segPressure"><button data-val="hPa">hPa</button><button data-val="inHg">inHg</button></div>
+      </div>
+      <div class="set-field">
+        <div class="set-label"><span id="lblDistance">وحدة المسافة</span></div>
+        <div class="seg" id="segDistance"><button data-val="km">km</button><button data-val="mi">miles</button></div>
+      </div>
+      <div class="set-field">
+        <div class="set-label"><span id="lblTheme">الثيم</span></div>
+        <div class="seg" id="segTheme"><button data-val="dark">داكن</button><button data-val="light">فاتح</button></div>
+      </div>
+      <div class="set-field column">
+        <div class="set-label"><span id="lblBrand">اسم العرض</span></div>
+        <input id="brandInput" type="text" maxlength="40">
+      </div>
+    </section>
+
+    <section class="set-block">
+      <button class="mini-btn danger" id="resetAll">إرجاع كل الإعدادات</button>
+    </section>
+  </div>
+</aside>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal">
+    <div class="drawer-head">
+      <h2 id="modalTitle">تقرير</h2>
+      <button class="icon-btn" id="closeModal" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <textarea id="reportText" readonly dir="ltr"></textarea>
+    <div class="modal-actions">
+      <button class="primary-btn" id="copyReport">نسخ التقرير</button>
+      <button class="mini-btn" id="printReport">طباعة / PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="airports-data.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script src="views.js"></script>
+</body>
+</html>

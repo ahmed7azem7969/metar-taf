@@ -64,7 +64,11 @@
       return fa - fb;
     });
     ordered.forEach(function (code) {
-      var c = el('button', 'chip', code);
+      var a = A.findAirport(code);
+      var c = el('button', 'chip');
+      c.appendChild(el('span', 'chip-code', code));
+      if (a) c.appendChild(el('span', 'chip-detail', [A.airportName(a), A.countryName(a.cc)].filter(Boolean).join(' · ')));
+      if (a) c.title = A.airportLabel(a);
       c.onclick = function () { $('icao').value = code; decode(code); };
       box.appendChild(c);
     });
@@ -73,7 +77,8 @@
     S.airports.forEach(function (code) {
       var a = A.findAirport(code);
       var c = el('span', 'chip');
-      c.appendChild(document.createTextNode(code));
+      c.appendChild(el('span', 'chip-code', code));
+      if (a) c.appendChild(el('span', 'chip-detail', [A.airportName(a), A.countryName(a.cc)].filter(Boolean).join(' · ')));
       var x = el('span', 'x', '✕');
       x.onclick = function (e) {
         e.stopPropagation();
@@ -81,7 +86,7 @@
         A.saveSettings(); renderChips(); toast(t('removed'));
       };
       c.appendChild(x);
-      if (a) c.title = a.name;
+      if (a) c.title = A.airportLabel(a);
       edit.appendChild(c);
     });
   }
@@ -100,7 +105,8 @@
       row.appendChild(el('span', 'sug-code', a.icao));
       var nm = (S.lang === 'ar' && a.nameAr) ? a.nameAr : a.name;
       row.appendChild(el('span', 'sug-name', nm));
-      row.appendChild(el('span', 'sug-meta', [a.iata, a.city, a.cc].filter(Boolean).join(' · ')));
+      var meta = [a.city, a.iata && 'IATA ' + a.iata, A.countryName(a.cc)].filter(Boolean).join(' · ');
+      row.appendChild(el('span', 'sug-meta', meta));
       if (S.fav.indexOf(a.icao) > -1) row.appendChild(el('span', 'sug-fav', '★'));
       row.onclick = function () { $('icao').value = a.icao; closeSuggest(); decode(a.icao); };
       box.appendChild(row);
@@ -211,9 +217,10 @@
       dot.setAttribute('stroke', 'rgba(0,0,0,.55)');
       dot.setAttribute('stroke-width', '1');
       dot.setAttribute('class', 'map-dot');
+      dot.setAttribute('aria-label', A.airportLabel(a));
       dot.onclick = function () { $('icao').value = a.icao; decode(a.icao); window.scrollTo({ top: 0, behavior: 'smooth' }); };
       var title = document.createElementNS(NS, 'title');
-      title.textContent = a.icao + ' — ' + (m ? m.category : (S.lang === 'ar' ? 'لا يوجد تقرير' : 'no report'));
+      title.textContent = A.airportLabel(a) + ' — ' + (m ? m.category : (S.lang === 'ar' ? 'لا يوجد تقرير' : 'no report'));
       dot.appendChild(title);
       svg.appendChild(dot);
       var MAJOR = { HECA: 1, HESH: 1, HEGN: 1, HELX: 1, HESN: 1, HEMM: 1, HEAR: 1 };
@@ -264,7 +271,11 @@
       var dot = el('span', 'hc');
       dot.style.background = 'var(--' + String(item.cat || 'vfr').toLowerCase() + ')';
       d.appendChild(dot);
-      d.appendChild(document.createTextNode(item.icao));
+      var label = el('span', 'history-label');
+      label.appendChild(el('span', 'history-code', item.icao));
+      var airport = A.findAirport(item.icao);
+      if (airport) label.appendChild(el('span', 'history-detail', [A.airportName(airport), A.countryName(airport.cc)].filter(Boolean).join(' · ')));
+      d.appendChild(label);
       d.appendChild(el('span', 'ht', A.fmtTime(new Date(item.ts))));
       d.onclick = function () { $('icao').value = item.icao; decode(item.icao); };
       box.appendChild(d);
@@ -276,7 +287,9 @@
     if (!state.metar) return '';
     var m = state.metar, ar = S.lang === 'ar';
     var lines = [];
-    lines.push('=== ' + (ar ? 'تقرير طقس مطار' : 'Station weather report') + ' ' + m.station + ' ===');
+    var airport = A.findAirport(m.station || state.current);
+    var station = A.airportLabel(airport) || m.station;
+    lines.push('=== ' + (ar ? 'تقرير طقس مطار' : 'Station weather report') + ' ' + station + ' ===');
     lines.push(S.brand + ' · ' + new Date().toLocaleString(ar ? 'ar-EG' : 'en-GB'));
     lines.push('');
     lines.push('METAR: ' + m.raw);

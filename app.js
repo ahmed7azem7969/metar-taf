@@ -63,6 +63,29 @@
     return null;
   }
 
+  var COUNTRY_NAMES = {};
+  function countryName(cc) {
+    cc = String(cc || '').toUpperCase();
+    if (!cc) return '';
+    var locale = S.lang === 'ar' ? 'ar' : 'en';
+    var key = locale + ':' + cc;
+    if (COUNTRY_NAMES[key]) return COUNTRY_NAMES[key];
+    try {
+      COUNTRY_NAMES[key] = (typeof Intl !== 'undefined' && Intl.DisplayNames)
+        ? (new Intl.DisplayNames([locale], { type: 'region' }).of(cc) || cc)
+        : cc;
+    } catch (e) { COUNTRY_NAMES[key] = cc; }
+    return COUNTRY_NAMES[key];
+  }
+
+  function airportName(a) {
+    return a ? ((S.lang === 'ar' && a.nameAr) ? a.nameAr : (a.name || a.icao)) : '';
+  }
+
+  function airportLabel(a) {
+    return a ? [a.icao, airportName(a), countryName(a.cc)].filter(Boolean).join(' · ') : '';
+  }
+
   function searchAirports(q, limit) {
     q = String(q || '').trim().toUpperCase();
     if (!q) return [];
@@ -295,11 +318,10 @@
 
   function renderMetar(m, icao) {
     var a = findAirport(icao);
-    $('stationName').textContent = a ? ((S.lang === 'ar' && a.nameAr) ? a.nameAr : a.name) + ' · ' + icao : icao;
+    $('stationName').textContent = a ? airportName(a) + ' · ' + '\u2068' + icao + '\u2069' + ' · ' + countryName(a.cc) : icao;
     var meta = [];
     if (a && a.iata) meta.push('IATA ' + a.iata);
     if (a && a.city) meta.push(a.city);
-    if (a && a.cc) meta.push(a.cc);
     if (m && m.time) meta.push(t('updated') + ' ' + fmtTime(m.time, true));
     $('stationMeta').textContent = meta.join(' · ');
 
@@ -350,7 +372,8 @@
   /* --------------------------------------------------------------- expose */
   window.APP = {
     S: S, state: state, t: t, $: $, el: el, saveSettings: saveSettings, DEFAULTS: DEFAULTS,
-    KEY: KEY, HKEY: HKEY, CKEY: CKEY, clone: clone, findAirport: findAirport, searchAirports: searchAirports,
+    KEY: KEY, HKEY: HKEY, CKEY: CKEY, clone: clone, findAirport: findAirport, airportName: airportName,
+    countryName: countryName, airportLabel: airportLabel, searchAirports: searchAirports,
     fmtTime: fmtTime, fmtVis: fmtVis, fmtPressure: fmtPressure, windText: windText, cloudText: cloudText,
     wxText: wxText, setStatus: setStatus, hideStatus: hideStatus, renderMetar: renderMetar, buildAlerts: buildAlerts,
     getMetar: getMetar, getTaf: getTaf, getEgypt: getEgypt, INDEX: INDEX

@@ -1,5 +1,5 @@
 /* sw.js — app shell cache. Weather calls always go to the network. */
-var VERSION = 'metar-taf-v1';
+var VERSION = 'metar-taf-v2';
 var SHELL = [
   './',
   'index.html',

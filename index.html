@@ -79,6 +79,7 @@
           <h3 id="metarTitle">METAR</h3>
           <div class="card-tools">
             <span class="stamp" id="metarStamp">—</span>
+            <button class="mini-btn" id="favBtn" title="مفضّل">☆</button>
             <button class="mini-btn" id="copyMetar" title="نسخ">نسخ</button>
           </div>
         </div>
@@ -163,19 +164,19 @@
     <section class="set-block">
       <h3 id="setThresholds">حدود التنبيه</h3>
       <div class="set-field">
-        <div class="set-label"><span id="thVis">الرؤية أقل من</span><output id="thVisOut">5.0 km</output></div>
+        <div class="set-label"><span id="thVis">الرؤية أقل من</span><output dir="ltr" id="thVisOut">5.0 km</output></div>
         <input type="range" id="thVis" min="1" max="10" step="0.5">
       </div>
       <div class="set-field">
-        <div class="set-label"><span id="thCeil">السقف أقل من</span><output id="thCeilOut">1500 ft</output></div>
+        <div class="set-label"><span id="thCeil">السقف أقل من</span><output dir="ltr" id="thCeilOut">1500 ft</output></div>
         <input type="range" id="thCeil" min="200" max="5000" step="100">
       </div>
       <div class="set-field">
-        <div class="set-label"><span id="thWind">رياح أقوى من</span><output id="thWindOut">25 kt</output></div>
+        <div class="set-label"><span id="thWind">رياح أقوى من</span><output dir="ltr" id="thWindOut">25 kt</output></div>
         <input type="range" id="thWind" min="10" max="50" step="1">
       </div>
       <div class="set-field">
-        <div class="set-label"><span id="thGust">هبّات أقوى من</span><output id="thGustOut">35 kt</output></div>
+        <div class="set-label"><span id="thGust">هبّات أقوى من</span><output dir="ltr" id="thGustOut">35 kt</output></div>
         <input type="range" id="thGust" min="15" max="70" step="1">
       </div>
     </section>

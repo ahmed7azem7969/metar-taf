@@ -49,6 +49,7 @@
     applyTheme();
     renderChips(); syncSettingsUI(); renderHistory();
     if (state.metar) { A.renderMetar(state.metar, state.current); if (state.taf) renderTaf(state.taf); }
+    syncFav();
     if (state.egypt) renderMap();
   }
 
@@ -58,7 +59,11 @@
   function renderChips() {
     var box = $('chips');
     box.innerHTML = '';
-    S.airports.forEach(function (code) {
+    var ordered = S.airports.slice().sort(function (a, b) {
+      var fa = S.fav.indexOf(a) > -1 ? 0 : 1, fb = S.fav.indexOf(b) > -1 ? 0 : 1;
+      return fa - fb;
+    });
+    ordered.forEach(function (code) {
       var c = el('button', 'chip', code);
       c.onclick = function () { $('icao').value = code; decode(code); };
       box.appendChild(c);
@@ -94,8 +99,8 @@
       row.dataset.i = i;
       row.appendChild(el('span', 'sug-code', a.icao));
       var nm = (S.lang === 'ar' && a.nameAr) ? a.nameAr : a.name;
-      row.appendChild(el('span', 'sug-name', nm + (a.city ? ' · ' + a.city : '')));
-      row.appendChild(el('span', 'sug-meta', [a.iata, a.cc].filter(Boolean).join(' ')));
+      row.appendChild(el('span', 'sug-name', nm));
+      row.appendChild(el('span', 'sug-meta', [a.iata, a.city, a.cc].filter(Boolean).join(' · ')));
       if (S.fav.indexOf(a.icao) > -1) row.appendChild(el('span', 'sug-fav', '★'));
       row.onclick = function () { $('icao').value = a.icao; closeSuggest(); decode(a.icao); };
       box.appendChild(row);
@@ -211,11 +216,18 @@
       title.textContent = a.icao + ' — ' + (m ? m.category : (S.lang === 'ar' ? 'لا يوجد تقرير' : 'no report'));
       dot.appendChild(title);
       svg.appendChild(dot);
+      var MAJOR = { HECA: 1, HESH: 1, HEGN: 1, HELX: 1, HESN: 1, HEMM: 1, HEAR: 1 };
       var lab = document.createElementNS(NS, 'text');
-      lab.setAttribute('x', cx + 8); lab.setAttribute('y', cy + 4);
-      lab.setAttribute('font-size', '10');
+      if (!MAJOR[a.icao]) return;
+      var east = a.lon > 34.0;
+      lab.setAttribute('x', east ? cx - 14 : cx + 14); lab.setAttribute('y', cy + 4);
+      lab.setAttribute('text-anchor', east ? 'end' : 'start');
+      lab.setAttribute('font-size', '11');
       lab.setAttribute('font-family', 'IBM Plex Mono, monospace');
-      lab.setAttribute('fill', 'rgba(233,238,247,.55)');
+      lab.setAttribute('fill', 'rgba(233,238,247,.78)');
+      lab.setAttribute('paint-order', 'stroke');
+      lab.setAttribute('stroke', 'rgba(3,6,12,.65)');
+      lab.setAttribute('stroke-width', '2.5');
       lab.textContent = a.icao;
       svg.appendChild(lab);
     });
@@ -289,6 +301,12 @@
       });
     }
     return lines.join('\n');
+  }
+
+  function syncFav() {
+    var on = state.current && S.fav.indexOf(state.current) > -1;
+    var b = $('favBtn');
+    if (b) { b.textContent = on ? '★' : '☆'; b.style.color = on ? 'var(--accent-2)' : ''; }
   }
 
   /* --------------------------------------------------------------- settings */
@@ -374,6 +392,7 @@
         $('tafGroups').innerHTML = '';
       }
       addHistory(code, metar.category);
+      syncFav();
       writeCache(code, metar, taf);
     });
   }
@@ -476,6 +495,14 @@
     $('copyReport').onclick = function () { copy($('reportText').value); };
     $('printReport').onclick = function () { window.print(); };
     $('copyMetar').onclick = function () { if (state.metar) copy(state.metar.raw); };
+    $('favBtn').onclick = function () {
+      var c = state.current;
+      if (!c) return;
+      var i = S.fav.indexOf(c);
+      if (i > -1) S.fav.splice(i, 1); else S.fav.push(c);
+      A.saveSettings(); renderChips(); syncFav();
+      toast(i > -1 ? t('removed') : t('addedAirport'));
+    };
     $('copyTaf').onclick = function () { if (state.taf) copy(state.taf.raw); };
 
     function copy(text) {
